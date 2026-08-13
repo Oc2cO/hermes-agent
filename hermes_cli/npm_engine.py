@@ -42,6 +42,7 @@ from hermes_constants import (
     managed_node_tree_in_use,
     with_hermes_node_path,
 )
+from hermes_cli._subprocess_compat import windows_hide_flags
 
 __all__ = [
     "is_ebadengine",
@@ -225,6 +226,7 @@ def upgrade_managed_npm(
                 errors="replace",
                 timeout=_UPGRADE_TIMEOUT,
                 check=False,
+                creationflags=windows_hide_flags(),
             )
     except (OSError, subprocess.SubprocessError):
         if not quiet:
