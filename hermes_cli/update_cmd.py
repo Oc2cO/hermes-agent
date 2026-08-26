@@ -30,6 +30,8 @@ import os
 import shlex
 import shutil
 import subprocess
+
+from hermes_cli._subprocess_compat import windows_hide_flags
 import sys
 import time as _time
 from datetime import datetime
@@ -315,7 +317,7 @@ def _capture_head_sha(git_cmd, cwd) -> str | None:
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
             check=True,
-        )
+         creationflags=windows_hide_flags(),)
         return result.stdout.strip() or None
     except (subprocess.CalledProcessError, OSError):
         return None
@@ -362,7 +364,7 @@ def _editable_install_is_current(git_cmd, cwd, pre_pull_sha: str | None) -> bool
             cwd=cwd,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
     except OSError:
         return False
     if result.returncode != 0:
@@ -490,7 +492,7 @@ def _validate_critical_modules_import(root) -> tuple[bool, str | None, str | Non
             encoding="utf-8",
             errors="replace",
             timeout=120,
-        )
+         creationflags=windows_hide_flags(),)
     except (OSError, subprocess.SubprocessError):
         # Can't run the probe — don't block the update on our own tooling.
         return True, None, None
@@ -1031,12 +1033,12 @@ def _branch_head_label(git_cmd=None, cwd=None) -> str | None:
             cmd + ["rev-parse", "--abbrev-ref", "HEAD"],
             cwd=root, capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         sha = subprocess.run(
             cmd + ["rev-parse", "--short", "HEAD"],
             cwd=root, capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         branch_name = branch.stdout.strip()
         sha_text = sha.stdout.strip()
         if branch.returncode != 0 or sha.returncode != 0 or not sha_text:
@@ -1101,7 +1103,7 @@ def _assess_parked_branch_switch(
         git_cmd + ["status", "--porcelain"],
         cwd=cwd, capture_output=True,
         text=True, encoding="utf-8", errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
     if status.returncode != 0:
         return False, "unverifiable"
     if status.stdout.strip():
@@ -1111,7 +1113,7 @@ def _assess_parked_branch_switch(
         git_cmd + ["cherry", f"origin/{target_branch}"],
         cwd=cwd, capture_output=True,
         text=True, encoding="utf-8", errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
     if cherry.returncode != 0:
         return False, "unverifiable"
     unmerged = [
@@ -1140,7 +1142,7 @@ def _print_parked_branch_skip_warning(
             git_cmd + ["rev-list", f"HEAD..origin/{target_branch}", "--count"],
             cwd=cwd, capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         if behind_result.returncode == 0 and behind_result.stdout.strip():
             behind = int(behind_result.stdout.strip())
     except Exception:
@@ -1380,7 +1382,7 @@ def _zip_overlay_block_reason(
         text=True,
         encoding="utf-8",
         errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout or "").strip().splitlines()
         suffix = f" ({detail[0]})" if detail else ""
@@ -1755,13 +1757,13 @@ def _update_via_zip(args, *, had_desktop_app_before_update: bool = False) -> boo
                 cwd=_m().PROJECT_ROOT,
                 check=True,
                 capture_output=True,
-            )
+             creationflags=windows_hide_flags(),)
         except subprocess.CalledProcessError:
             subprocess.run(
                 [_m().sys.executable, "-m", "ensurepip", "--upgrade", "--default-pip"],
                 cwd=_m().PROJECT_ROOT,
                 check=True,
-            )
+             creationflags=windows_hide_flags(),)
         _m()._install_python_dependencies_with_optional_fallback(pip_cmd)
 
     install_prefix = [uv_bin, "pip"] if uv_bin else pip_cmd
@@ -1938,7 +1940,7 @@ def _stash_local_changes_if_needed(git_cmd: list[str], cwd: Path) -> Optional[st
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
         check=True,
-    )
+     creationflags=windows_hide_flags(),)
     if not status.stdout.strip():
         return None
 
@@ -1951,10 +1953,10 @@ def _stash_local_changes_if_needed(git_cmd: list[str], cwd: Path) -> Optional[st
         cwd=cwd,
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
     if unmerged.stdout.strip():
         print("→ Clearing unmerged index entries from a previous conflict...")
-        subprocess.run(git_cmd + ["reset"], cwd=cwd, capture_output=True)
+        subprocess.run(git_cmd + ["reset"], cwd=cwd, capture_output=True, creationflags=windows_hide_flags())
 
     from datetime import datetime, timezone
 
@@ -1967,13 +1969,13 @@ def _stash_local_changes_if_needed(git_cmd: list[str], cwd: Path) -> Optional[st
         cwd=cwd,
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
-    ).stdout.strip()
+     creationflags=windows_hide_flags(),).stdout.strip()
     push = subprocess.run(
         git_cmd + ["stash", "push", "--include-untracked", "-m", stash_name],
         cwd=cwd,
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
     if push.stdout.strip():
         print(push.stdout.strip())
     stash_probe = subprocess.run(
@@ -1981,7 +1983,7 @@ def _stash_local_changes_if_needed(git_cmd: list[str], cwd: Path) -> Optional[st
         cwd=cwd,
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
     stash_ref = stash_probe.stdout.strip()
     stash_created = (
         stash_probe.returncode == 0 and bool(stash_ref) and stash_ref != prev_stash
@@ -2013,7 +2015,7 @@ def _stash_local_changes_if_needed(git_cmd: list[str], cwd: Path) -> Optional[st
                 git_cmd + ["reset", "--hard", "HEAD"],
                 cwd=cwd,
                 capture_output=True,
-            )
+             creationflags=windows_hide_flags(),)
         else:
             # No stash entry was created: the changes were NOT saved.  This
             # is a real failure — bail out before the update touches HEAD.
@@ -2039,7 +2041,7 @@ def _resolve_stash_selector(
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
         check=True,
-    )
+     creationflags=windows_hide_flags(),)
     for line in stash_list.stdout.splitlines():
         selector, _, commit = line.partition(" ")
         if commit.strip() == stash_ref:
@@ -2142,7 +2144,7 @@ def _restore_stashed_changes(
         cwd=cwd,
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
 
     # Check for unmerged (conflicted) files — can happen even when returncode is 0
     unmerged = subprocess.run(
@@ -2150,7 +2152,7 @@ def _restore_stashed_changes(
         cwd=cwd,
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
     has_conflicts = bool(unmerged.stdout.strip())
 
     if restore.returncode != 0 and not has_conflicts and (
@@ -2189,7 +2191,7 @@ def _restore_stashed_changes(
             git_cmd + ["reset", "--hard", "HEAD"],
             cwd=cwd,
             capture_output=True,
-        )
+         creationflags=windows_hide_flags(),)
         print("Working tree reset to clean state.")
         print(f"Restore your changes later with: git stash apply {stash_ref}")
         # Don't sys.exit — the code update itself succeeded, only the stash
@@ -2212,7 +2214,7 @@ def _restore_stashed_changes(
             cwd=cwd,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         if drop.returncode != 0:
             print(
                 "⚠ Local changes were restored, but Hermes couldn't drop the saved stash entry."
@@ -2263,7 +2265,7 @@ def _discard_stashed_changes(
         cwd=cwd,
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
     if drop.returncode != 0:
         print(
             "⚠ Configured to discard local changes, but Hermes couldn't drop "
@@ -2296,7 +2298,7 @@ def _get_origin_url(git_cmd: list[str], cwd: Path) -> Optional[str]:
             cwd=cwd,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         if result.returncode == 0:
             return result.stdout.strip()
     except Exception:
@@ -2327,7 +2329,7 @@ def _has_upstream_remote(git_cmd: list[str], cwd: Path) -> bool:
             cwd=cwd,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         return result.returncode == 0
     except Exception:
         return False
@@ -2340,7 +2342,7 @@ def _add_upstream_remote(git_cmd: list[str], cwd: Path) -> bool:
             cwd=cwd,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         return result.returncode == 0
     except Exception:
         return False
@@ -2353,7 +2355,7 @@ def _count_commits_between(git_cmd: list[str], cwd: Path, base: str, head: str) 
             cwd=cwd,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         if result.returncode == 0:
             return int(result.stdout.strip())
     except Exception:
@@ -2386,7 +2388,7 @@ def _sync_fork_with_upstream(git_cmd: list[str], cwd: Path) -> bool:
             cwd=cwd,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         return result.returncode == 0
     except Exception:
         return False
@@ -2448,7 +2450,7 @@ def _sync_with_upstream_if_needed(git_cmd: list[str], cwd: Path) -> None:
             cwd=cwd,
             capture_output=True,
             check=True,
-        )
+         creationflags=windows_hide_flags(),)
     except subprocess.CalledProcessError:
         print("  ✗ Failed to fetch upstream. Skipping upstream sync.")
         return
@@ -2487,7 +2489,7 @@ def _sync_with_upstream_if_needed(git_cmd: list[str], cwd: Path) -> None:
             git_cmd + ["pull", "--ff-only", "upstream", "main"],
             cwd=cwd,
             check=True,
-        )
+         creationflags=windows_hide_flags(),)
     except subprocess.CalledProcessError:
         print(
             "  ✗ Failed to pull from upstream. You may need to resolve conflicts manually."
@@ -2721,7 +2723,7 @@ def _restore_active_tool_dependencies(
                     capture_output=True,
                     env=env,
                     check=False,
-                )
+                 creationflags=windows_hide_flags(),)
                 if probe.returncode == 0:
                     continue
             except (subprocess.SubprocessError, OSError):
@@ -2983,7 +2985,7 @@ def _ensure_uv_for_termux(pip_cmd: list[str]) -> str | None:
             pip_cmd + ["install", "uv", "--only-binary", ":all:"],
             cwd=_m().PROJECT_ROOT,
             check=False,
-        )
+         creationflags=windows_hide_flags(),)
         if result.returncode != 0:
             return None
     except Exception:
@@ -3261,7 +3263,7 @@ def _run_logged_subprocess(cmd, *, cwd=None, env=None):
         text=True,
         encoding="utf-8",
         errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
     _log_only_write(result.stdout or "")
     return result
 
@@ -3374,7 +3376,7 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
             cwd=_m().PROJECT_ROOT,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        ).stdout.strip()
+         creationflags=windows_hide_flags(),).stdout.strip()
         == "true"
     )
     depth_args = ["--depth", "1"] if is_shallow else []
@@ -3390,7 +3392,7 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
                 cwd=_m().PROJECT_ROOT,
                 capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
-            ).returncode
+             creationflags=windows_hide_flags(),).returncode
             == 0
         )
         fetch_result = None
@@ -3401,7 +3403,7 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
                 cwd=_m().PROJECT_ROOT,
                 capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
-            )
+             creationflags=windows_hide_flags(),)
         if fetch_result is not None and fetch_result.returncode == 0:
             upstream_exists = True
             compare_branch = f"upstream/{branch}"
@@ -3413,7 +3415,7 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
                 cwd=_m().PROJECT_ROOT,
                 capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
-            )
+             creationflags=windows_hide_flags(),)
             upstream_exists = False
             compare_branch = f"origin/{branch}"
     else:
@@ -3424,7 +3426,7 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
             cwd=_m().PROJECT_ROOT,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         upstream_exists = False
         compare_branch = f"origin/{branch}"
 
@@ -3441,7 +3443,7 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
         cwd=_m().PROJECT_ROOT,
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
-    )
+     creationflags=windows_hide_flags(),)
     if verify_result.returncode != 0:
         print(f"✗ Branch '{branch}' not found on {compare_branch.split('/', 1)[0]}.")
         sys.exit(1)
@@ -3454,11 +3456,11 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
         head_sha = subprocess.run(
             git_cmd + ["rev-parse", "HEAD"],
             cwd=_m().PROJECT_ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
-        ).stdout.strip()
+         creationflags=windows_hide_flags(),).stdout.strip()
         target_sha = subprocess.run(
             git_cmd + ["rev-parse", compare_branch],
             cwd=_m().PROJECT_ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
-        ).stdout.strip()
+         creationflags=windows_hide_flags(),).stdout.strip()
         if head_sha and target_sha and head_sha == target_sha:
             print("✓ Already up to date.")
         else:
@@ -3484,7 +3486,7 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
         capture_output=True,
         text=True, encoding="utf-8", errors="replace",
         check=True,
-    )
+     creationflags=windows_hide_flags(),)
     behind = int(rev_result.stdout.strip())
 
     if behind == 0:
@@ -3544,7 +3546,7 @@ def _ensure_fhs_path_guard() -> None:
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
             timeout=10,
-        )
+         creationflags=windows_hide_flags(),)
     except (FileNotFoundError, subprocess.TimeoutExpired):
         return  # no bash or probe hung — don't block update on this
     if probe.returncode == 0:
@@ -4005,7 +4007,7 @@ def _venv_core_imports_healthy() -> tuple[bool, str]:
             text=True, encoding="utf-8", errors="replace",
             timeout=60,
             cwd=_m().PROJECT_ROOT,
-        )
+         creationflags=windows_hide_flags(),)
     except Exception as exc:
         logger.debug("venv health probe failed to run: %s", exc)
         return True, ""
@@ -4796,7 +4798,7 @@ def _stop_process_trees(pids: list[int]) -> None:
                 ["taskkill", "/PID", str(int(pid)), "/T", "/F"],
                 check=False,
                 capture_output=True,
-            )
+             creationflags=windows_hide_flags(),)
         except Exception as exc:
             logger.debug("Could not stop process tree %s: %s", pid, exc)
 
@@ -5607,7 +5609,7 @@ def _discard_lockfile_churn(git_cmd, repo_root):
             cwd=repo_root,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         if diff.returncode != 0:
             return
         dirty_package_dirs = {
@@ -5629,7 +5631,7 @@ def _discard_lockfile_churn(git_cmd, repo_root):
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
             check=False,
-        )
+         creationflags=windows_hide_flags(),)
         print(f"→ Discarded npm lockfile churn ({len(dirty)} file(s))")
     except Exception:
         # Never let lockfile cleanup block an update.
@@ -5664,7 +5666,7 @@ def _normalize_managed_eol(git_cmd, repo_root):
             cwd=repo_root,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         if out.returncode != 0:
             return None
         return {p for p in out.stdout.split("\0") if p}
@@ -5683,7 +5685,7 @@ def _normalize_managed_eol(git_cmd, repo_root):
             cwd=repo_root,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         if out.returncode != 0:
             return None
         paths = set()
@@ -5709,7 +5711,7 @@ def _normalize_managed_eol(git_cmd, repo_root):
             cwd=repo_root,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         # Only "true" rewrites LF to CRLF on checkout. Unset, false, and input
         # all leave the working tree alone, so there is nothing to repair.
         if effective.stdout.strip().lower() != "true":
@@ -5729,7 +5731,7 @@ def _normalize_managed_eol(git_cmd, repo_root):
                 capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
                 check=False,
-            )
+             creationflags=windows_hide_flags(),)
             if _eol_only():
                 # Still dirty — persisting the pin here would only surface churn
                 # we failed to clear. Leave the checkout as we found it.
@@ -5741,7 +5743,7 @@ def _normalize_managed_eol(git_cmd, repo_root):
             cwd=repo_root,
             capture_output=True,
             check=False,
-        )
+         creationflags=windows_hide_flags(),)
     except Exception:
         # Never let line-ending cleanup block an update.
         pass
@@ -6137,7 +6139,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
             cwd=_m().PROJECT_ROOT,
             check=False,
             capture_output=True,
-        )
+         creationflags=windows_hide_flags(),)
 
     # Build git command once — reused for fork detection and the update itself.
     git_cmd = ["git"]
@@ -6205,7 +6207,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
             cwd=_m().PROJECT_ROOT,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        )
+         creationflags=windows_hide_flags(),)
         if fetch_result.returncode != 0:
             _print_fetch_failure(fetch_result.stderr)
             sys.exit(1)
@@ -6217,7 +6219,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
             check=True,
-        )
+         creationflags=windows_hide_flags(),)
         current_branch = result.stdout.strip()
 
         # Parked-branch guard (2026-08-17 live incident): the checkout can be
@@ -6294,7 +6296,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                         cwd=_m().PROJECT_ROOT,
                         capture_output=True,
                         text=True, encoding="utf-8", errors="replace",
-                    )
+                     creationflags=windows_hide_flags(),)
                     if verify_ref.returncode != 0:
                         print(f"✗ Branch '{branch}' does not exist locally or on origin.")
                         sys.exit(1)
@@ -6330,7 +6332,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                 cwd=_m().PROJECT_ROOT,
                 capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
-            )
+             creationflags=windows_hide_flags(),)
             if checkout_result.returncode != 0:
                 # Local checkout doesn't have this branch yet. Try to set
                 # it up as a tracking branch of origin/<branch>. This is
@@ -6341,7 +6343,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                     cwd=_m().PROJECT_ROOT,
                     capture_output=True,
                     text=True, encoding="utf-8", errors="replace",
-                )
+                 creationflags=windows_hide_flags(),)
                 if track_result.returncode != 0:
                     # Restore the user's prior stash before bailing
                     # so we don't leave them stranded in a weird state.
@@ -6378,7 +6380,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
             check=True,
-        )
+         creationflags=windows_hide_flags(),)
         commit_count = int(result.stdout.strip())
 
         apply_is_shallow = (
@@ -6387,7 +6389,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                 cwd=_m().PROJECT_ROOT,
                 capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
-            ).stdout.strip()
+             creationflags=windows_hide_flags(),).stdout.strip()
             == "true"
         )
         if commit_count > 0 and apply_is_shallow:
@@ -6397,12 +6399,12 @@ def _cmd_update_impl(args, gateway_mode: bool):
                 git_cmd + ["rev-parse", "HEAD"],
                 cwd=_m().PROJECT_ROOT, capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
-            ).stdout.strip()
+             creationflags=windows_hide_flags(),).stdout.strip()
             target_sha = subprocess.run(
                 git_cmd + ["rev-parse", f"origin/{branch}"],
                 cwd=_m().PROJECT_ROOT, capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
-            ).stdout.strip()
+             creationflags=windows_hide_flags(),).stdout.strip()
             counted = _github_compare_behind(head_sha, target_sha)
             # counted == 0 means local-ahead (remote tip reachable from HEAD):
             # not behind, fall through to the up-to-date path.
@@ -6466,7 +6468,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                     capture_output=True,
                     text=True, encoding="utf-8", errors="replace",
                     check=False,
-                )
+                 creationflags=windows_hide_flags(),)
 
             # "No new commits" does not mean the managed interpreter is safe.
             # uv can retain the same CPython patch while python-build-standalone
@@ -6525,7 +6527,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                         [repair_uv, "venv", "venv"],
                         cwd=_m().PROJECT_ROOT,
                         check=False,
-                    )
+                     creationflags=windows_hide_flags(),)
                 if repair_uv:
                     # Isolated from third-party UV env vars (#83914), same as
                     # the main-path and git-path dependency syncs.
@@ -6608,7 +6610,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                 cwd=_m().PROJECT_ROOT,
                 capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
-            )
+             creationflags=windows_hide_flags(),)
             if pull_result.returncode != 0:
                 # ff-only failed — local and remote have diverged. Before
                 # assuming an upstream force-push, check WHY: a checkout on a
@@ -6622,7 +6624,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                         cwd=_m().PROJECT_ROOT,
                         capture_output=True,
                         text=True, encoding="utf-8", errors="replace",
-                    ).stdout
+                     creationflags=windows_hide_flags(),).stdout
                     or ""
                 ).strip()
                 if _cur_branch and _cur_branch != branch:
@@ -6637,20 +6639,20 @@ def _cmd_update_impl(args, gateway_mode: bool):
                         cwd=_m().PROJECT_ROOT,
                         capture_output=True,
                         check=False,
-                    )
+                     creationflags=windows_hide_flags(),)
                     merge_result = subprocess.run(
                         git_cmd + ["merge", "--no-edit", f"origin/{branch}"],
                         cwd=_m().PROJECT_ROOT,
                         capture_output=True,
                         text=True, encoding="utf-8", errors="replace",
-                    )
+                     creationflags=windows_hide_flags(),)
                     if merge_result.returncode != 0:
                         subprocess.run(
                             git_cmd + ["merge", "--abort"],
                             cwd=_m().PROJECT_ROOT,
                             capture_output=True,
                             check=False,
-                        )
+                         creationflags=windows_hide_flags(),)
                         print(
                             "✗ Merge conflict between local commits and upstream — "
                             "update stopped, nothing was changed."
@@ -6675,7 +6677,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                         cwd=_m().PROJECT_ROOT,
                         capture_output=True,
                         text=True, encoding="utf-8", errors="replace",
-                    )
+                     creationflags=windows_hide_flags(),)
                     if reset_result.returncode != 0:
                         print(f"✗ Failed to reset to origin/{branch}.")
                         if reset_result.stderr.strip():
@@ -6711,7 +6713,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                         cwd=_m().PROJECT_ROOT,
                         capture_output=True,
                         text=True, encoding="utf-8", errors="replace",
-                    )
+                     creationflags=windows_hide_flags(),)
                     if rollback_result.returncode == 0:
                         print("  ✓ Rollback complete — your install is unchanged.")
                         print("  Try ``hermes update`` again later once a fix lands.")
@@ -6801,7 +6803,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
             cwd=_m().PROJECT_ROOT,
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
-        ).stdout.strip()
+         creationflags=windows_hide_flags(),).stdout.strip()
         if (
             not in_place_update
             and post_pull_branch
@@ -6901,13 +6903,13 @@ def _cmd_update_impl(args, gateway_mode: bool):
                     cwd=_m().PROJECT_ROOT,
                     check=True,
                     capture_output=True,
-                )
+                 creationflags=windows_hide_flags(),)
             except subprocess.CalledProcessError:
                 subprocess.run(
                     [sys.executable, "-m", "ensurepip", "--upgrade", "--default-pip"],
                     cwd=_m().PROJECT_ROOT,
                     check=True,
-                )
+                 creationflags=windows_hide_flags(),)
             if _m()._is_termux_env():
                 install_group = "termux-all"
                 print("  → Termux detected: using curated termux-all optional profile...")
@@ -7620,7 +7622,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                             capture_output=True,
                             text=True, encoding="utf-8", errors="replace",
                             timeout=5,
-                        )
+                         creationflags=windows_hide_flags(),)
                         if _verify.stdout.strip() == "active":
                             return True
                     except (FileNotFoundError, subprocess.TimeoutExpired):
@@ -7654,7 +7656,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                         capture_output=True,
                         text=True, encoding="utf-8", errors="replace",
                         timeout=5,
-                    )
+                     creationflags=windows_hide_flags(),)
                 except (FileNotFoundError, subprocess.TimeoutExpired):
                     return default
                 raw = (_show.stdout or "").strip()
@@ -7722,7 +7724,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                             ["sudo", "-n", "true"],
                             capture_output=True,
                             timeout=5,
-                        )
+                         creationflags=windows_hide_flags(),)
                         sudo_ok = _probe.returncode == 0
                         if not sudo_ok:
                             # Blanket sudo refused — a targeted sudoers entry
@@ -7732,7 +7734,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                                 sudo_cmd + ["reset-failed", svc_name_],
                                 capture_output=True,
                                 timeout=5,
-                            )
+                             creationflags=windows_hide_flags(),)
                             sudo_ok = _probe.returncode == 0
                     except (FileNotFoundError, subprocess.TimeoutExpired):
                         sudo_ok = False
@@ -7798,7 +7800,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                             capture_output=True,
                             text=True, encoding="utf-8", errors="replace",
                             timeout=10,
-                        )
+                         creationflags=windows_hide_flags(),)
                     except FileNotFoundError:
                         continue
                     except subprocess.TimeoutExpired as exc:
@@ -7817,7 +7819,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                             capture_output=True,
                             text=True, encoding="utf-8", errors="replace",
                             timeout=5,
-                        )
+                         creationflags=windows_hide_flags(),)
                         if check.stdout.strip() != "active":
                             return
 
@@ -7856,7 +7858,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
                                     capture_output=True,
                                     text=True, encoding="utf-8", errors="replace",
                                     timeout=5,
-                                )
+                                 creationflags=windows_hide_flags(),)
                                 _main_pid = int((_show.stdout or "").strip() or 0)
                             except (
                                 ValueError,
@@ -7936,13 +7938,13 @@ def _cmd_update_impl(args, gateway_mode: bool):
                                     capture_output=True,
                                     text=True, encoding="utf-8", errors="replace",
                                     timeout=10,
-                                )
+                                 creationflags=windows_hide_flags(),)
                                 subprocess.run(
                                     _manage_cmd + ["start", svc_name],
                                     capture_output=True,
                                     text=True, encoding="utf-8", errors="replace",
                                     timeout=15,
-                                )
+                                 creationflags=windows_hide_flags(),)
                                 # Short poll: the gateway should be up
                                 # within a few seconds now that we
                                 # bypassed RestartSec.
@@ -8026,13 +8028,13 @@ def _cmd_update_impl(args, gateway_mode: bool):
                             capture_output=True,
                             text=True, encoding="utf-8", errors="replace",
                             timeout=10,
-                        )
+                         creationflags=windows_hide_flags(),)
                         restart = subprocess.run(
                             _manage_cmd + ["restart", svc_name],
                             capture_output=True,
                             text=True, encoding="utf-8", errors="replace",
                             timeout=15,
-                        )
+                         creationflags=windows_hide_flags(),)
                         if restart.returncode == 0:
                             # Verify the service actually survived the
                             # restart.  systemctl restart returns 0 even
@@ -8058,13 +8060,13 @@ def _cmd_update_impl(args, gateway_mode: bool):
                                     capture_output=True,
                                     text=True, encoding="utf-8", errors="replace",
                                     timeout=10,
-                                )
+                                 creationflags=windows_hide_flags(),)
                                 subprocess.run(
                                     _manage_cmd + ["restart", svc_name],
                                     capture_output=True,
                                     text=True, encoding="utf-8", errors="replace",
                                     timeout=15,
-                                )
+                                 creationflags=windows_hide_flags(),)
                                 if _wait_for_service_active(
                                     scope_cmd,
                                     svc_name,
@@ -8673,7 +8675,7 @@ def _wait_for_service_active(
                 capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
                 timeout=5,
-            )
+             creationflags=windows_hide_flags(),)
             if _verify.stdout.strip() == "active":
                 return True
         except (FileNotFoundError, subprocess.TimeoutExpired):
@@ -8707,7 +8709,7 @@ def _service_restart_sec(
             capture_output=True,
             text=True, encoding="utf-8", errors="replace",
             timeout=5,
-        )
+         creationflags=windows_hide_flags(),)
     except (FileNotFoundError, subprocess.TimeoutExpired):
         return default
     raw = (_show.stdout or "").strip()
