@@ -391,12 +391,15 @@ def check_codex_binary(
 
     Returns (ok, message). Used by setup wizard and runtime startup."""
     try:
+        from hermes_cli._subprocess_compat import windows_hide_flags
+
         proc = subprocess.run(
             [codex_bin, "--version"],
             capture_output=True,
             text=True, encoding='utf-8', errors='replace',
             timeout=10,
             stdin=subprocess.DEVNULL,
+            creationflags=windows_hide_flags(),
         )
     except FileNotFoundError:
         return False, (

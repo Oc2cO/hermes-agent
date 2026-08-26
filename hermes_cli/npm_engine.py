@@ -34,6 +34,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from hermes_cli._subprocess_compat import windows_hide_flags
+
 from hermes_constants import (
     bootstrap_hermes_managed_node,
     get_hermes_home,
@@ -253,6 +255,7 @@ def _probe_version(npm: str) -> str | None:
             timeout=30,
             env=with_hermes_node_path(),
             check=False,
+            creationflags=windows_hide_flags(),
         )
     except (OSError, subprocess.SubprocessError):
         return None

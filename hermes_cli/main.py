@@ -13812,11 +13812,13 @@ def main():
             if path:
                 version = ""
                 try:
+                    from hermes_cli._subprocess_compat import windows_hide_flags
                     from hermes_cli.tools_config import _cua_driver_env
                     version = subprocess.run(
                         [path, "--version"],
                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5,
                         env=_cua_driver_env(),
+                        creationflags=windows_hide_flags(),
                     ).stdout.strip()
                 except Exception:
                     pass

@@ -32,6 +32,8 @@ import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
+
+from hermes_cli._subprocess_compat import windows_hide_flags
 from typing import Callable, Optional
 
 from hermes_constants import get_hermes_home
@@ -222,6 +224,7 @@ def _ensure_uv_path(
             capture_output=True,
             text=True, encoding='utf-8', errors='replace',
             check=False,
+            creationflags=windows_hide_flags(),
         ).stdout.strip()
         print(f"  ✓ Managed uv installed ({version})")
         # Compatibility boundary: an older, already-imported updater calls the
@@ -353,6 +356,7 @@ def update_managed_uv(
                 capture_output=True,
                 text=True, encoding='utf-8', errors='replace',
                 check=False,
+                creationflags=windows_hide_flags(),
             ).stdout.strip()
             print(f"  ✓ Managed uv updated ({version})")
         elif result is not None:
@@ -1039,6 +1043,7 @@ def _uv_version_string(uv_bin: str) -> str:
             errors="replace",
             check=False,
             timeout=15,
+            creationflags=windows_hide_flags(),
         )
     except Exception:
         return ""
