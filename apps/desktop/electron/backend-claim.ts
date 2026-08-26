@@ -70,6 +70,9 @@ export async function processStartMarker(pid: number): Promise<string> {
       [
         '-NoProfile',
         '-NonInteractive',
+        // windowsHide alone is unreliable for `powershell.exe -Command`
+        // (known Node/Windows quirk); this fires ~3x per desktop startup.
+        '-WindowStyle', 'Hidden',
         '-Command',
         `$p = Get-Process -Id ${pid} -ErrorAction Stop; $p.StartTime.ToUniversalTime().Ticks`
       ],
